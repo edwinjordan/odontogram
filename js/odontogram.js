@@ -1119,7 +1119,7 @@
                             const data = JSON.parse(event.target.result);
                             this.importData(data);
                         } catch (err) {
-                            alert('Error: File JSON tidak valid');
+                            this.showToast('Error: File JSON tidak valid', 'error');
                         }
                     };
                     reader.readAsText(file);
@@ -1138,9 +1138,9 @@
                 this.teethData = data.teeth;
                 this.renderTeeth();
                 this.saveState();
-                alert('Data berhasil diimport!');
+                this.showToast('Data berhasil diimport!', 'success');
             } else {
-                alert('Error: Format data tidak valid');
+                this.showToast('Error: Format data tidak valid', 'error');
             }
         }
 
@@ -1230,6 +1230,85 @@
             });
 
             return summary;
+        }
+
+        /**
+         * Show toast notification
+         * @param {string} message - Message to show
+         * @param {string} type - Type: 'success', 'error', or 'info'
+         * @param {number} duration - Duration in milliseconds
+         */
+        showToast(message, type = 'info', duration = 3000) {
+            // Create toast container if it doesn't exist
+            let toastContainer = document.querySelector('.odontogram-toast-container');
+            if (!toastContainer) {
+                toastContainer = document.createElement('div');
+                toastContainer.className = 'odontogram-toast-container';
+                toastContainer.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px;';
+                document.body.appendChild(toastContainer);
+            }
+
+            // Create toast element
+            const toast = document.createElement('div');
+            toast.className = `odontogram-toast odontogram-toast-${type}`;
+            
+            const bgColors = {
+                success: '#28a745',
+                error: '#dc3545',
+                info: '#17a2b8'
+            };
+            
+            const icons = {
+                success: '✓',
+                error: '✕',
+                info: 'ℹ'
+            };
+            
+            toast.style.cssText = `
+                background-color: ${bgColors[type] || bgColors.info};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 14px;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                animation: slideIn 0.3s ease;
+                max-width: 350px;
+            `;
+            
+            toast.innerHTML = `<span style="font-size: 18px;">${icons[type] || icons.info}</span><span>${message}</span>`;
+            
+            // Add animation styles if not present
+            if (!document.querySelector('#odontogram-toast-styles')) {
+                const style = document.createElement('style');
+                style.id = 'odontogram-toast-styles';
+                style.textContent = `
+                    @keyframes slideIn {
+                        from { transform: translateX(100%); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                    @keyframes slideOut {
+                        from { transform: translateX(0); opacity: 1; }
+                        to { transform: translateX(100%); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+            
+            toastContainer.appendChild(toast);
+            
+            // Remove toast after duration
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }, duration);
         }
 
         /**
